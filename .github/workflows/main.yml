@@ -1,0 +1,51 @@
+name: Build ProcGuard SukiSU Module
+
+on:
+  push:
+    branches: [ "main" ]
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install aarch64 cross-linker and zip
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu zip
+
+      - name: Install Rust & aarch64-unknown-linux-musl target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-linux-musl
+
+      - name: Build static aarch64 Rust binary
+        env:
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER: aarch64-linux-gnu-gcc
+        run: |
+          cargo build --release --target aarch64-unknown-linux-musl
+          aarch64-linux-gnu-strip target/aarch64-unknown-linux-musl/release/procguard || true
+          ls -lh target/aarch64-unknown-linux-musl/release/procguard
+
+      - name: Package SukiSU Module ZIP
+        run: |
+          mkdir -p dist/pkg/bin
+          cp -r module/* dist/pkg/
+          cp target/aarch64-unknown-linux-musl/release/procguard dist/pkg/bin/procguard
+          chmod 0755 dist/pkg/customize.sh dist/pkg/service.sh dist/pkg/action.sh dist/pkg/uninstall.sh dist/pkg/bin/procguard
+          chmod 0644 dist/pkg/module.prop dist/pkg/webroot/index.html
+          (cd dist/pkg && zip -r ../ProcGuard_SukiSU_Rust_v1.1.0.zip .)
+          ls -lh dist/ProcGuard_SukiSU_Rust_v1.1.0.zip
+
+      - name: Upload Module Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ProcGuard_SukiSU_Rust_v1.1.0
+          path: dist/ProcGuard_SukiSU_Rust_v1.1.0.zip
