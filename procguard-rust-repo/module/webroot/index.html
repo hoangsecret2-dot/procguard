@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>ProcGuard Rust v1.1 — SukiSU WebUI</title>
+<style>
+  :root {
+    --bg: #0b0f14;
+    --card: #131a24;
+    --card-2: #192230;
+    --border: #243042;
+    --text: #e8eef7;
+    --muted: #8b9bb4;
+    --accent: #38bdf8;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 14px 14px 40px;
+    background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px; line-height: 1.4;
+  }
+  .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 8px; }
+  .title-wrap { display: flex; align-items: center; gap: 10px; }
+  .logo {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: linear-gradient(135deg, #f97316, #38bdf8);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; color: #061018; font-size: 15px;
+  }
+  h1 { margin: 0; font-size: 18px; font-weight: 700; }
+  .sub { font-size: 11px; color: var(--muted); }
+  .hdr-btns { display: flex; gap: 6px; }
+  .btn-icon {
+    background: var(--card); border: 1px solid var(--border); color: var(--text);
+    padding: 7px 11px; border-radius: 10px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .btn-icon.active { border-color: var(--green); color: var(--green); background: rgba(34,197,94,0.1); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px; margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 12px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.6px; color: var(--muted); margin: 0 0 12px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border);
+  }
+  .toggle-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .toggle-row:first-of-type { padding-top: 0; }
+  .toggle-info { flex: 1; min-width: 0; }
+  .toggle-name { font-weight: 600; font-size: 13.5px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .toggle-meta { font-size: 11px; color: var(--muted); font-family: ui-monospace, monospace; margin-top: 2px; word-break: break-all; }
+  .badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; text-transform: uppercase; }
+  .badge.ok { background: rgba(34,197,94,0.16); color: var(--green); }
+  .badge.warn { background: rgba(245,158,11,0.16); color: var(--amber); }
+
+  .switch { position: relative; width: 46px; height: 26px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; inset: 0; background: #2b384c; border-radius: 999px; transition: 0.2s; cursor: pointer; }
+  .slider:before { content: ""; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: 0.2s; }
+  .switch input:checked + .slider { background: var(--green); }
+  .switch input:checked + .slider:before { transform: translateX(20px); }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .kpi { background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+  .kpi-label { font-size: 11px; color: var(--muted); }
+  .kpi-val { font-size: 17px; font-weight: 700; margin-top: 2px; }
+  .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .spark { width: 100%; height: 24px; margin-top: 6px; display: block; }
+
+  .tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+  .tab-btn {
+    flex: 1; padding: 9px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--card); color: var(--muted); font-weight: 700; font-size: 13px; cursor: pointer;
+  }
+  .tab-btn.active { background: rgba(56,189,248,0.14); border-color: var(--accent); color: var(--accent); }
+
+  .controls { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+  .search {
+    width: 100%; padding: 9px 12px; border-radius: 10px;
+    background: var(--card-2); border: 1px solid var(--border);
+    color: var(--text); font-size: 13px; outline: none;
+  }
+  .search:focus { border-color: var(--accent); }
+  .pill-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill {
+    background: var(--card-2); border: 1px solid var(--border); color: var(--muted);
+    padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .pill.active { background: rgba(56,189,248,0.16); border-color: var(--accent); color: var(--accent); }
+  select.sort { background: var(--card-2); border: 1px solid var(--border); color: var(--text); padding: 5px 8px; border-radius: 8px; font-size: 12px; }
+
+  .proc-item { background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+  .proc-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer; }
+  .proc-name { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .proc-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .proc-metrics { display: flex; gap: 10px; font-size: 12px; font-family: ui-monospace, monospace; margin-top: 6px; }
+  .m-cpu { color: var(--accent); }
+  .m-ram { color: var(--green); }
+  .m-gpu { color: var(--amber); }
+  .proc-actions { display: none; gap: 6px; flex-wrap: wrap; margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border); }
+  .proc-item.open .proc-actions { display: flex; }
+  .act-btn {
+    flex: 1; min-width: 86px; padding: 7px 6px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--card); color: var(--text);
+    font-size: 11px; font-weight: 600; cursor: pointer; text-align: center;
+  }
+  .act-btn.danger { border-color: rgba(239,68,68,0.45); color: var(--red); }
+  .act-btn.warn { border-color: rgba(245,158,11,0.45); color: var(--amber); }
+  .act-btn.ok { border-color: rgba(34,197,94,0.45); color: var(--green); }
+
+  .mgr-group { margin-bottom: 12px; }
+  .mgr-title { font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 6px; }
+  .mgr-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    background: var(--card-2); border: 1px solid var(--border);
+    border-radius: 9px; padding: 8px 10px; margin-bottom: 6px;
+  }
+  .mgr-name { font-size: 12px; font-family: ui-monospace, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+
+  .empty { text-align: center; color: var(--muted); padding: 18px 0; font-size: 13px; }
+  .toast {
+    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+    background: #1e293b; color: #fff; border: 1px solid var(--accent);
+    padding: 9px 14px; border-radius: 10px; font-size: 12px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 99;
+    max-width: 90vw; text-align: center;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div class="title-wrap">
+      <div class="logo">RS</div>
+      <div>
+        <h1>ProcGuard Rust</h1>
+        <div class="sub" id="envLabel">v1.1.0 · aarch64 static</div>
+      </div>
+    </div>
+    <div class="hdr-btns">
+      <button class="btn-icon" id="autoBtn" onclick="toggleAuto()">Auto: Tắt</button>
+      <button class="btn-icon" id="refreshBtn" onclick="refreshAll()">Làm mới</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <span>Khóa thông số khỏi app thường</span>
+      <span style="font-weight:500;text-transform:none">Tức thì</span>
+    </div>
+    <div class="toggle-row">
+      <div class="toggle-info">
+        <div class="toggle-name">Khóa GPU Usage (gpubusy) <span class="badge warn" id="gpuBadge">...</span></div>
+        <div class="toggle-meta" id="gpuPerm">...</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="gpuSwitch" onchange="toggleLock('gpubusy', this.checked)" /><span class="slider"></span></label>
+    </div>
+    <div class="toggle-row">
+      <div class="toggle-info">
+        <div class="toggle-name">Khóa xung nhịp CPU (cpufreq) <span class="badge warn" id="cpuBadge">...</span></div>
+        <div class="toggle-meta" id="cpuPerm">...</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="cpuSwitch" onchange="toggleLock('cpufreq', this.checked)" /><span class="slider"></span></label>
+    </div>
+    <div class="toggle-row">
+      <div class="toggle-info">
+        <div class="toggle-name">Khóa node phụ (time_in_state / devfreq / thermal) <span class="badge warn" id="extraBadge">...</span></div>
+        <div class="toggle-meta" id="extraPerm">...</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="extraSwitch" onchange="toggleLock('extra', this.checked)" /><span class="slider"></span></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <span>Tài nguyên toàn máy (Root)</span>
+      <span id="lastUpdate" style="font-weight:500;text-transform:none">--:--:--</span>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">GPU Usage</div>
+        <div class="kpi-val m-gpu" id="kpiGpu">--%</div>
+        <div class="kpi-sub" id="kpiGpuClk">-- MHz</div>
+        <svg class="spark" id="sparkGpu" viewBox="0 0 100 24" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">RAM đang dùng</div>
+        <div class="kpi-val m-ram" id="kpiRam">-- GB</div>
+        <div class="kpi-sub" id="kpiRamSub">Trống -- GB</div>
+        <svg class="spark" id="sparkRam" viewBox="0 0 100 24" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Xung CPU cụm</div>
+        <div class="kpi-val m-cpu" id="kpiCpu">-- MHz</div>
+        <div class="kpi-sub" id="kpiCpuClusters">-- / -- / --</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Nhiệt độ pin</div>
+        <div class="kpi-val" id="kpiTemp">-- °C</div>
+        <div class="kpi-sub" id="kpiSwap">Swap: -- MB</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" id="tabProcsBtn" onclick="switchTab('procs')">Tiến trình đang chạy</button>
+    <button class="tab-btn" id="tabMgrBtn" onclick="switchTab('managed')">Đã đóng băng / Đã siết</button>
+  </div>
+
+  <div class="card" id="panelProcs">
+    <div class="card-title">
+      <span>Tiến trình</span>
+      <span id="procCount" style="font-weight:500;text-transform:none">0</span>
+    </div>
+    <div class="controls">
+      <input class="search" id="searchInput" placeholder="Tìm package, tiến trình hoặc PID..." oninput="renderProcs()" />
+      <div class="pill-row">
+        <div class="pills">
+          <button class="pill active" onclick="setFilter('app', this)">App</button>
+          <button class="pill" onclick="setFilter('gpu', this)">Có GPU</button>
+          <button class="pill" onclick="setFilter('all', this)">Tất cả</button>
+        </div>
+        <select class="sort" id="sortSelect" onchange="renderProcs()">
+          <option value="pss_kb">Xếp: RAM</option>
+          <option value="cpu">Xếp: CPU</option>
+          <option value="gpu_kb">Xếp: GPU</option>
+        </select>
+      </div>
+    </div>
+    <div id="procList"><div class="empty">Đang quét tiến trình...</div></div>
+  </div>
+
+  <div class="card" id="panelManaged" style="display:none">
+    <div class="card-title">
+      <span>Quản lý app đã siết (Mở lại 1 chạm)</span>
+    </div>
+    <div id="managedContent"><div class="empty">Đang tải...</div></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+  const BIN_FINDER = 'B="/data/adb/modules/procguard/bin/procguard"; [ -x "$B" ] || B="/data/adb/modules_update/procguard/bin/procguard"; "$B" ';
+  let cbSeq = 0;
+  let allProcs = [];
+  let currentFilter = 'app';
+  let openPid = null;
+  let autoTimer = null;
+  const gpuHist = [];
+  const ramHist = [];
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  function ksuExec(cmd) {
+    return new Promise((resolve, reject) => {
+      if (typeof window.ksu === 'undefined' || typeof window.ksu.exec !== 'function') {
+        reject(new Error('Hãy mở từ SukiSU/KernelSU WebUI'));
+        return;
+      }
+      const cb = '__pg_cb_' + (++cbSeq) + '_' + Date.now();
+      window[cb] = (errno, stdout, stderr) => {
+        delete window[cb];
+        resolve({ errno, stdout: stdout || '', stderr: stderr || '' });
+      };
+      window.ksu.exec(cmd, '{}', cb);
+    });
+  }
+
+  async function runBin(args) {
+    const res = await ksuExec(BIN_FINDER + args);
+    const out = res.stdout.trim();
+    if (!out) throw new Error(res.stderr || 'Không có dữ liệu');
+    return JSON.parse(out);
+  }
+
+  function drawSpark(id, arr, color) {
+    const svg = document.getElementById(id);
+    if (arr.length < 2) { svg.innerHTML = ''; return; }
+    const pts = arr.map((v, i) => {
+      const x = (i / (arr.length - 1)) * 100;
+      const y = 22 - (Math.max(0, Math.min(100, v)) / 100) * 20;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(' ');
+    svg.innerHTML = `<polyline fill="none" stroke="${color}" stroke-width="1.8" points="${pts}" />`;
+  }
+
+  function updateStatusUI(s) {
+    document.getElementById('gpuSwitch').checked = !!s.gpu_locked;
+    document.getElementById('cpuSwitch').checked = !!s.cpu_locked;
+    document.getElementById('extraSwitch').checked = !!s.extra_locked;
+
+    const setB = (id, on) => {
+      const el = document.getElementById(id);
+      el.textContent = on ? 'ĐÃ KHÓA' : 'ĐANG MỞ';
+      el.className = 'badge ' + (on ? 'ok' : 'warn');
+    };
+    setB('gpuBadge', s.gpu_locked);
+    setB('cpuBadge', s.cpu_locked);
+    setB('extraBadge', s.extra_locked);
+
+    document.getElementById('gpuPerm').textContent = 'gpubusy: ' + s.gpu_perm;
+    document.getElementById('cpuPerm').textContent = 'cpu0 freq: ' + s.cpu_perm;
+    document.getElementById('extraPerm').textContent = `Đã khóa ${s.extra_locked_count}/${s.extra_total} node phụ`;
+
+    document.getElementById('kpiGpu').textContent = Number(s.gpu_pct).toFixed(1) + '%';
+    document.getElementById('kpiGpuClk').textContent = s.gpu_mhz + ' MHz';
+
+    const totGB = (s.mem_total_kb / 1048576).toFixed(2);
+    const availGB = (s.mem_avail_kb / 1048576).toFixed(2);
+    const usedKB = Math.max(0, s.mem_total_kb - s.mem_avail_kb);
+    const usedGB = (usedKB / 1048576).toFixed(2);
+    const ramPct = s.mem_total_kb > 0 ? (usedKB * 100) / s.mem_total_kb : 0;
+
+    document.getElementById('kpiRam').textContent = `${usedGB} / ${totGB} GB`;
+    document.getElementById('kpiRamSub').textContent = `Trống: ${availGB} GB`;
+    document.getElementById('kpiCpu').textContent = s.cpu_max_mhz + ' MHz';
+    document.getElementById('kpiCpuClusters').textContent = (s.cpu_clusters || []).join(' / ') + ' MHz';
+    document.getElementById('kpiTemp').textContent = Number(s.temp_c).toFixed(1) + ' °C';
+    document.getElementById('kpiSwap').textContent = 'Swap: ' + Math.max(0, Math.round((s.swap_total_kb - s.swap_free_kb) / 1024)) + ' MB';
+    document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString('vi-VN');
+
+    gpuHist.push(Number(s.gpu_pct) || 0);
+    ramHist.push(ramPct);
+    if (gpuHist.length > 20) gpuHist.shift();
+    if (ramHist.length > 20) ramHist.shift();
+    drawSpark('sparkGpu', gpuHist, '#f59e0b');
+    drawSpark('sparkRam', ramHist, '#22c55e');
+  }
+
+  async function toggleLock(target, checked) {
+    try {
+      const s = await runBin(`toggle ${target} ${checked ? 1 : 0}`);
+      updateStatusUI(s);
+      showToast((checked ? 'Đã khóa ' : 'Đã mở ') + target);
+    } catch (e) { showToast('Lỗi: ' + e.message); }
+  }
+
+  function switchTab(tab) {
+    document.getElementById('panelProcs').style.display = tab === 'procs' ? 'block' : 'none';
+    document.getElementById('panelManaged').style.display = tab === 'managed' ? 'block' : 'none';
+    document.getElementById('tabProcsBtn').classList.toggle('active', tab === 'procs');
+    document.getElementById('tabMgrBtn').classList.toggle('active', tab === 'managed');
+    if (tab === 'managed') refreshManaged();
+  }
+
+  function setFilter(f, btn) {
+    currentFilter = f;
+    document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    renderProcs();
+  }
+
+  function esc(str) {
+    return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  function renderProcs() {
+    const q = document.getElementById('searchInput').value.trim().toLowerCase();
+    const sortBy = document.getElementById('sortSelect').value;
+    let list = allProcs.filter(p => {
+      if (currentFilter === 'app' && !p.is_app) return false;
+      if (currentFilter === 'gpu' && p.gpu_kb <= 0) return false;
+      if (q && !String(p.name).toLowerCase().includes(q) && !String(p.pid).includes(q)) return false;
+      return true;
+    });
+    list.sort((a, b) => (b[sortBy] || 0) - (a[sortBy] || 0));
+    document.getElementById('procCount').textContent = list.length + ' tiến trình';
+    const el = document.getElementById('procList');
+    if (!list.length) { el.innerHTML = '<div class="empty">Không có tiến trình phù hợp.</div>'; return; }
+
+    el.innerHTML = list.slice(0, 80).map(p => {
+      const pkg = String(p.name || '').split(':')[0];
+      const isOpen = openPid === p.pid ? ' open' : '';
+      const appBtns = p.is_app ? `
+        <button class="act-btn warn" onclick="act('bg ${esc(pkg)} 1','Đã chặn nền ${esc(pkg)}')">Chặn nền</button>
+        <button class="act-btn warn" onclick="act('clipboard ${esc(pkg)} 1','Đã khóa Clipboard ${esc(pkg)}')">Clipboard</button>
+        <button class="act-btn warn" onclick="act('lan ${p.uid} ${esc(pkg)} 1','Đã chặn LAN ${esc(pkg)}')">Chặn LAN</button>
+        <button class="act-btn danger" onclick="act('net ${p.uid} ${esc(pkg)} 1','Đã cắt mạng ${esc(pkg)}')">Cắt mạng</button>
+        <button class="act-btn danger" onclick="act('freeze ${esc(pkg)} 1','Đã đóng băng ${esc(pkg)}',true)">Đóng băng</button>
+      ` : '';
+      return `
+        <div class="proc-item${isOpen}">
+          <div class="proc-top" onclick="openPid=(openPid===${p.pid}?null:${p.pid});renderProcs()">
+            <div style="min-width:0;flex:1">
+              <div class="proc-name">${esc(p.name)}</div>
+              <div class="proc-sub">PID ${p.pid} · UID ${p.uid}</div>
+            </div>
+          </div>
+          <div class="proc-metrics">
+            <span class="m-cpu">CPU ${Number(p.cpu).toFixed(1)}%</span>
+            <span class="m-ram">RAM ${(p.pss_kb/1024).toFixed(1)} MB</span>
+            <span class="m-gpu">GPU ${(p.gpu_kb/1024).toFixed(1)} MB</span>
+          </div>
+          <div class="proc-actions">
+            <button class="act-btn danger" onclick="act('kill ${p.pid}','Đã dừng PID ${p.pid}',true)">Buộc dừng</button>
+            ${appBtns}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function act(cmd, okMsg, reloadProcs) {
+    try {
+      await runBin(cmd);
+      showToast(okMsg);
+      if (reloadProcs) refreshProcs();
+    } catch (e) { showToast('Lỗi: ' + e.message); }
+  }
+
+  async function refreshManaged() {
+    try {
+      const m = await runBin('managed');
+      const section = (title, rows) => {
+        if (!rows.length) return '';
+        return `<div class="mgr-group"><div class="mgr-title">${title} (${rows.length})</div>${rows.join('')}</div>`;
+      };
+      const html = [
+        section('App đã đóng băng', (m.frozen || []).map(p =>
+          `<div class="mgr-row"><span class="mgr-name">${esc(p)}</span><button class="act-btn ok" style="flex:0 0 auto;min-width:74px" onclick="unmanage('freeze ${esc(p)} 0','Đã mở băng ${esc(p)}')">Mở băng</button></div>`)),
+        section('Đang chặn mạng LAN', (m.lan_blocked || []).map(x =>
+          `<div class="mgr-row"><span class="mgr-name">${esc(x.pkg)} (UID ${x.uid})</span><button class="act-btn ok" style="flex:0 0 auto;min-width:74px" onclick="unmanage('lan ${x.uid} ${esc(x.pkg)} 0','Đã mở LAN ${esc(x.pkg)}')">Mở LAN</button></div>`)),
+        section('Đang cắt hẳn mạng', (m.net_blocked || []).map(x =>
+          `<div class="mgr-row"><span class="mgr-name">${esc(x.pkg)} (UID ${x.uid})</span><button class="act-btn ok" style="flex:0 0 auto;min-width:74px" onclick="unmanage('net ${x.uid} ${esc(x.pkg)} 0','Đã mở mạng ${esc(x.pkg)}')">Mở mạng</button></div>`)),
+        section('Đang khóa Clipboard', (m.clip_blocked || []).map(p =>
+          `<div class="mgr-row"><span class="mgr-name">${esc(p)}</span><button class="act-btn ok" style="flex:0 0 auto;min-width:74px" onclick="unmanage('clipboard ${esc(p)} 0','Đã mở Clipboard ${esc(p)}')">Mở lại</button></div>`)),
+        section('Đang chặn chạy nền', (m.bg_blocked || []).map(p =>
+          `<div class="mgr-row"><span class="mgr-name">${esc(p)}</span><button class="act-btn ok" style="flex:0 0 auto;min-width:74px" onclick="unmanage('bg ${esc(p)} 0','Đã mở chạy nền ${esc(p)}')">Mở lại</button></div>`)),
+      ].join('');
+      document.getElementById('managedContent').innerHTML = html || '<div class="empty">Chưa có app nào bị đóng băng hoặc siết.</div>';
+    } catch (e) {
+      document.getElementById('managedContent').innerHTML = `<div class="empty">Lỗi: ${esc(e.message)}</div>`;
+    }
+  }
+
+  async function unmanage(cmd, msg) {
+    await act(cmd, msg, false);
+    refreshManaged();
+  }
+
+  async function refreshProcs() {
+    const list = await runBin('procs');
+    allProcs = Array.isArray(list) ? list : [];
+    renderProcs();
+  }
+
+  async function refreshAll() {
+    const btn = document.getElementById('refreshBtn');
+    btn.disabled = true;
+    try {
+      const s = await runBin('status');
+      updateStatusUI(s);
+      await refreshProcs();
+    } catch (e) {
+      document.getElementById('envLabel').textContent = e.message;
+      showToast(e.message);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function toggleAuto() {
+    const btn = document.getElementById('autoBtn');
+    if (autoTimer) {
+      clearInterval(autoTimer);
+      autoTimer = null;
+      btn.textContent = 'Auto: Tắt';
+      btn.classList.remove('active');
+    } else {
+      autoTimer = setInterval(refreshAll, 2500);
+      btn.textContent = 'Auto: 2.5s';
+      btn.classList.add('active');
+    }
+  }
+
+  refreshAll();
+</script>
+</body>
+</html>

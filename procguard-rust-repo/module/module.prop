@@ -1,0 +1,6 @@
+id=procguard
+name=ProcGuard Rust — CPU/GPU Privacy & Process Manager
+version=v1.1.0
+versionCode=110
+author=hoangsecret2-dot
+description=Lõi Rust aarch64 + WebUI: khóa gpubusy/cpufreq/node phụ khỏi app thường, quản lý tiến trình CPU/RAM/GPU, đóng băng, khóa Clipboard và chặn mạng LAN theo UID.
